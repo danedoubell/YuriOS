@@ -261,6 +261,10 @@ class TextTurns:
                 break
             if role != "assistant" or not (entry.get("text") or "").strip():
                 continue
+            if entry.get("origin") == "murmur":
+                # Said to herself, not to you: it wants nothing back, so it is
+                # not a question stacking up (SPEC §9.8, §15.5).
+                continue
             count += 1
             try:
                 oldest = datetime.datetime.fromisoformat(str(entry.get("ts") or "")).timestamp()

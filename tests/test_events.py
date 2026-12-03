@@ -167,6 +167,30 @@ async def test_two_of_her_lines_into_silence_are_not_an_invitation(cfg):
     assert rt.turns.greet_is_moot(rt.brain.resolve_session(None)) is False
 
 
+async def test_a_murmur_is_not_a_bubble_waiting_for_an_answer(cfg):
+    """SPEC §9.8/§15.5: a line she said to herself wants nothing back, so three
+    of them are not a stack of questions — only lines addressed to you count."""
+    import datetime
+
+    cfg = cfg.model_copy(update={"tools_backend": "off", "mind_enabled": False})
+    rt = create_app(cfg, brain=FakeBrain()).state.rt
+    old = datetime.datetime.fromtimestamp(rt.clock.now() - 3600).isoformat(timespec="seconds")
+
+    rt.transcript.extend([
+        {"role": "user", "text": "hey", "ts": old},
+        *[{"role": "assistant", "text": "quiet in here", "ts": old,
+           "proactive": True, "origin": "murmur"} for _ in range(3)],
+    ])
+    assert rt.turns.greet_is_moot(rt.brain.resolve_session(None)) is False
+
+    rt.transcript.append({"role": "assistant", "text": "you there?", "ts": old,
+                          "proactive": True})
+    rt.transcript.append({"role": "assistant", "text": "still there?", "ts": old,
+                          "proactive": True})
+    rt.greeted.clear()
+    assert rt.turns.greet_is_moot(rt.brain.resolve_session(None)) is True
+
+
 async def test_a_turn_is_counted_on_the_process_wide_door(cfg):
     """A neighbour's camera may lend out the model THIS character's turn is
     streaming from (§7.6a — the park lends every LLM LM Studio has loaded),
